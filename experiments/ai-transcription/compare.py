@@ -168,6 +168,7 @@ def main() -> None:
     n_rev = sum(it["review_agree"] for it in items)
     lines += ["", f"**Review models ({', '.join(review)}) all agree:** {n_rev}/{total} ({n_rev / total:.0%}); "
               f"they disagree on {total - n_rev}."]
+    lines += split_section(manifest)
     (HERE / "report.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
@@ -177,6 +178,40 @@ def main() -> None:
     spot = rng.sample(agreed, min(50, len(agreed)))
     queue = [it for it in items if not it["review_agree"]] + spot
     write_review(queue, manifest, review)
+
+
+def split_section(manifest: list[dict]) -> list[str]:
+    """Per-Test results of split.py's checks, for every runs/split-*/checks.json."""
+    out = []
+    for path in sorted(RUNS.glob("split-*/checks.json")):
+        checks = json.loads(path.read_text())
+        if not checks:
+            continue
+        meta = next(iter(checks.values()))["meta"]
+        out += ["", f"## Splitting: {meta['model']} on {meta['source']}'s transcript\n",
+                "Numbering = question numbers run 1..N with none missing or repeated. Expected N = the count above. "
+                "Choice letters = the letters under each question match the letters found in that question of the "
+                "source transcript (a regex heuristic; it also flags sub-parts and conditions lettered A, B, ...). "
+                "Sec is wall time: on the Mac Studio, macOS background media analysis (mediaanalysisd) shared the GPU "
+                "for much of the run, so the slow rows overstate it. 1385 ran in 97 s uncontended and 556 s contended, "
+                "with identical output.\n",
+                "| Test | N (expected) | Numbering | Answer key length | Choice letters off | Sec | Output tokens | Peak GB |",
+                "|---|---|---|---|---|---|---|---|"]
+        for t in manifest:
+            c = checks.get(str(t["tid"]))
+            if c is None:
+                out.append(f"| {t['tid']} | not run | | | | | | |")
+                continue
+            n = f"{c['n']} ({c['expected_n']})" + ("" if c["n_matches"] else " ✗")
+            if c.get("extras"):
+                n += f" + {', '.join(map(str, c['extras']))}"
+            num = "ok" if c["numbering_ok"] else f"✗ missing {c['missing']} repeated {c['repeated']}"
+            key = "no key" if not c["has_key"] else f"{c['key_len']}" + (" ok" if c["key_ok"] else " ✗")
+            letters = ", ".join(f"Q{m['number']}" for m in c["letter_mismatches"]) or "none"
+            m = c["meta"]
+            out.append(f"| {t['tid']} | {n} | {num} | {key} | {letters} | {m['seconds']} | "
+                       f"{m['generation_tokens']} | {m['peak_gb']} |")
+    return out
 
 
 def write_review(queue: list[dict], manifest: list[dict], models: list[str]) -> None:

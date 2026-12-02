@@ -52,6 +52,8 @@ MODELS = {
     "olmocr-2-7b-6bit": ("mlx-community/olmOCR-2-7B-1025-6bit", OLMOCR_PROMPT, 6.6),
     "olmocr-2-7b-8bit": ("mlx-community/olmOCR-2-7B-1025-8bit", OLMOCR_PROMPT, 8.6),
     "qwen3-vl-8b-8bit": ("mlx-community/Qwen3-VL-8B-Instruct-8bit", QWEN_PROMPT, 9.2),
+    "qwen3.6-27b-6bit": ("mlx-community/Qwen3.6-27B-6bit", QWEN_PROMPT, 22.0),
+    "qwen3.6-35b-a3b-4bit": ("mlx-community/Qwen3.6-35B-A3B-4bit", QWEN_PROMPT, 20.0),
 }
 
 
